@@ -300,10 +300,13 @@ class GroqClient:
                     "temperature": temperature,
                     "max_completion_tokens": max_tokens,
                 }
+                call_kwargs["tools"] = tools
                 if iteration < max_iterations - 1:
-                    call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = "auto"
                 else:
+                    # Last iteration: tools stay in context but model
+                    # must answer directly, not call a tool.
+                    call_kwargs["tool_choice"] = "none"
                     call_kwargs["response_format"] = {"type": "json_object"}
 
                 response = client.chat.completions.create(**call_kwargs)
