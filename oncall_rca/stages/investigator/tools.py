@@ -56,11 +56,10 @@ class InvestigatorToolkit:
         self,
         evidence: EvidencePack,
         journey_index: int,
-        code_context: CodeContext,
+        code_context: CodeContext | None = None,
     ) -> None:
         self._evidence = evidence
         self._journey_index = journey_index
-        self._code_context = code_context
 
         self._journey_facts = evidence.facts_by_journey.get(journey_index, [])
 
@@ -85,7 +84,6 @@ class InvestigatorToolkit:
             "get_supplier_book_facts": self.get_supplier_book_facts,
             "get_divergence_point": self.get_divergence_point,
             "get_anomalies": self.get_anomalies,
-            "get_code_context": self.get_code_context,
         }
 
     # --- Tools ---
@@ -267,28 +265,6 @@ class InvestigatorToolkit:
 
         return "\n".join(lines)
 
-    def get_code_context(self) -> str:
-        """Relevant source code files and functions for this incident.
-
-        Returns code files that may be implicated, with function names
-        and whether they changed after the incident date.
-        """
-        if not self._code_context.files:
-            return "No relevant code context available."
-
-        lines = [f"Relevant code ({len(self._code_context.files)} files):"]
-        for cf in self._code_context.files[:10]:
-            lines.append(f"  - {cf.repo}/{cf.path}")
-            if cf.functions:
-                lines.append(f"    Functions: {', '.join(cf.functions)}")
-
-        if self._code_context.changed_after_incident:
-            lines.append("\nWARNING — files changed AFTER incident date:")
-            for cf in self._code_context.changed_after_incident:
-                lines.append(f"  - {cf.repo}/{cf.path}")
-
-        return "\n".join(lines)
-
     # --- Tool infrastructure ---
 
     def execute(self, tool_name: str, _arguments: dict[str, Any] | None = None) -> str:
@@ -348,11 +324,6 @@ class InvestigatorToolkit:
                 "get_anomalies",
                 "Get anomalies and validation failures. "
                 "Returns non-divergence issues and known red herrings (which you must NOT blame).",
-            ),
-            _make_tool_def(
-                "get_code_context",
-                "Get relevant source code files and functions implicated in this incident. "
-                "Includes warning if files changed after the incident date.",
             ),
         ]
 
